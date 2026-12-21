@@ -56,7 +56,17 @@
   .ch h3{margin:0 0 4px;font-size:14px}
   .cn{margin:0 0 8px;color:var(--mute);font-size:12px}
   .br2{display:flex;align-items:center;gap:8px;margin:5px 0;font-size:12px}
-  .bl{flex:0 0 38%;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bl{flex:0 0 56%;max-width:56%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bl b{font-weight:600}
+  .bl small{display:block;color:var(--mute);font-size:11px;line-height:1.25;white-space:normal;overflow:visible}
+  .bl:has(small){white-space:normal;overflow:visible}
+  .br2 .bt{min-width:40px}
+  .ld{margin:2px 0 8px 14px;padding:6px 8px;border-left:3px solid var(--brand);background:rgba(31,111,235,.06);border-radius:0 6px 6px 0;max-height:240px;overflow:auto}
+  .ld table{width:100%;border-collapse:collapse;font-size:12px}
+  .ld th{text-align:left;color:var(--mute);font-weight:600;padding:2px 6px}
+  .ld td{padding:2px 6px;border-top:1px solid var(--line);white-space:nowrap}
+  .om{margin-left:10px;white-space:nowrap}
+  #selO{padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg,transparent);color:var(--ink);max-width:260px}
   .bt{flex:1;background:rgba(127,127,127,.15);border-radius:4px;height:14px;overflow:hidden;min-width:0}
   .bf{display:block;height:100%;background:var(--brand);border-radius:4px}
   .bf.bad{background:#d92d20}
@@ -220,11 +230,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     var ki=find(function(x){return x==='dispatcher'}); if(ki<0) ki=find(function(x){return x.indexOf('dispatcher')>=0});
     var li=find(function(x){return x==='trailertype'}); if(li<0) li=find(function(x){return x.indexOf('trailertype')>=0}); if(li<0) li=find(function(x){return x==='loadtype'});
     var mi=find(function(x){return x.indexOf('totalmile')>=0});
+    var fi=find(function(x){return x==='from'}), toi=find(function(x){return x==='to'});
     var oi=find(function(x){return x==='truckowner'}); if(oi<0) oi=find(function(x){return x.indexOf('truckowner')>=0});
     var falt=[]; if(pi<0) falt.push('PickUp Date'); if(di<0) falt.push('Delivery Date'); if(bi<0) falt.push('BRate'); if(si<0) falt.push('Status'); if(li<0) falt.push('Trailer Type'); if(ti<0) falt.push('Truck'); if(mi<0) falt.push('Total Miles'); if(oi<0) falt.push('Truck Owner');
     if(falt.length){ msg('En la hoja "Data" no encontré la(s) columna(s): '+esc(falt.join(', '))); return; }
 
-    var body=all.slice(hr+1), T={}, byTruck={}, all3={};
+    var body=all.slice(hr+1), T={}, byTruck={}, all3={}, loads={};
     function get(m,t){ var id=m+'|'+t; return T[id]||(T[id]={m:m,t:t,miles:0,rate:0,days:0,owner:{},name:{},trailer:{},disp:{},tt:{}}); }
     function cnt(o,v){ var s=String(v==null?'':v).trim().replace(/\s+/g,' '); if(!s) return; var k=s.toLowerCase(); (o[k]=o[k]||{n:0,label:s}).n++; }
     function top(o){ var ks=Object.keys(o); if(!ks.length) return ''; var mx=Math.max.apply(null,ks.map(function(k){return o[k].n})); return ks.filter(function(k){return o[k].n===mx}).map(function(k){return o[k].label}).join(' / '); }
@@ -244,6 +255,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
       put(g.owner,vo); put(g.name,vn); put(g.trailer,vl);
       var A=all3[t]||(all3[t]={owner:{},name:{},trailer:{},disp:{}}); cnt(A.disp,vk); put(A.owner,vo); put(A.name,vn); put(A.trailer,vl);
       if(d!=null&&d>=p&&d-p<=366) (byTruck[t]=byTruck[t]||[]).push({p:p,d:d,i:i,tr:vl});
+      (loads[t]=loads[t]||[]).push({p:p,d:d,i:i,from:fi>=0?String(r[fi]).trim():'',to:toi>=0?String(r[toi]).trim():'',rate:numVal(r[bi]),hasFT:fi>=0||toi>=0});
     });
     // días: del día de salida al de entrega; un día ya contado por el mismo camión no se repite; cada día cuenta en su mes
     Object.keys(byTruck).forEach(function(t){
@@ -255,11 +267,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     var list=Object.keys(T).map(function(k){return T[k]}).sort(function(a,b){return a.m-b.m||b.rate-a.rate||(a.t<b.t?-1:1)});
     if(!list.length){ msg('No encontré filas con camión en la hoja "Data".'); return; }
 
-    SLOTS=list; ALL3=all3; FILT={}; EXP={}; closePop(); drawTable(); updateOwnStatus();
+    SLOTS=list; ALL3=all3; LOADS=loads; TOPX={}; FILT={}; EXP={}; closePop(); drawTable(); updateOwnStatus();
     $('res').classList.remove('hide');
   }
 
-  var SLOTS=[], ALL3={}, FILT={}, EXP={}, POP=null;
+  var SLOTS=[], ALL3={}, FILT={}, EXP={}, POP=null, LOADS={}, TOPX={}, OWNSEL='';
   var EMPTY={owner:{},name:{},trailer:{},disp:{}};
   var ORDER=[['mes','MES'],['esc','ESCALAFÓN'],['truck','TRUCK NUMBER'],['owner','TRUCK OWNER'],['name','OWNER NAME'],['disp','Dispatcher'],['days','ActiveDays'],['miles','Total Miles'],['rate','Rate'],['rpm','RPM'],['rpd','RatePerDay'],['rpw','RatePerWeek'],['trailer','Trailer Type']];
   var RANK_BY_RATE=true;
@@ -276,7 +288,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     if(key==='mes'){ if(kid) h='<span class="br">\u2514</span>'+h; else if(rec.kids&&/^[\u25b8\u25be]/.test(String(v))) h='<span class="chev">'+h.charAt(0)+'</span>'+h.slice(1); }
     return '<td'+(cl.length?' class="'+cl.join(' ')+'"':'')+'>'+h+'</td>';
   }
-  var OWNMAP={}, OWNLOADED=false;
+  var OWNMAP={}, OWNLOADED=false, OMITY=true, EXCL_KEY='yisvelperez';
+  function isExcl(rc){ return OMITY&&norm(rc.name||'').indexOf(EXCL_KEY)>=0; }
   function ownerNames(ow,A,nm){
     if(OWNLOADED){
       var keys=Object.keys(ow).length?Object.keys(ow):Object.keys(A.owner), out=[];
@@ -285,14 +298,17 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     }
     return pick(nm,A.name);
   }
-  function msg2(t,err){ var el=$('msg2'); if(el) el.innerHTML=t?'<div class="msg'+(err?'':' ok')+'">'+t+'</div>':''; }
+  function msg2(t,err){ var el=$('msg2'); if(el&&!el._h){ el._h=1; el.addEventListener('change',function(e){ if(e.target&&e.target.id==='omitY'){ OMITY=e.target.checked; drawTable(); } }); } if(el) el.innerHTML=t?'<div class="msg'+(err?'':' ok')+'">'+t+'</div>':''; }
   function updateOwnStatus(){
     if(!OWNLOADED) return;
     var miss={}, ks=[];
     SLOTS.forEach(function(g){ Object.keys(g.owner).forEach(function(k){ if(!OWNMAP[norm(k)]&&!miss[k]){ miss[k]=1; ks.push(k); } }); });
     var base='Owner Name cargado ('+Object.keys(OWNMAP).length+' dueños).';
-    if(ks.length) msg2(base+' Sin coincidencia en el otro archivo ('+ks.length+'): '+esc(ks.slice(0,6).join(', '))+(ks.length>6?'…':''),true);
-    else msg2(base+(SLOTS.length?' Todos los Truck Owner tienen nombre.':''));
+    var sv=OMITY; OMITY=false; var ex={}; monthRecs().forEach(function(x){ if(norm(x.rec.name||'').indexOf(EXCL_KEY)>=0) ex[x.g.t]=1; }); OMITY=sv;
+    var nex=Object.keys(ex).length;
+    var om=nex?' <label class="om"><input type="checkbox" id="omitY"'+(OMITY?' checked':'')+'> Omitir a YISVEL PEREZ ('+nex+(nex===1?' camión':' camiones')+')</label>':'';
+    if(ks.length) msg2(base+' Sin coincidencia en el otro archivo ('+ks.length+'): '+esc(ks.slice(0,6).join(', '))+(ks.length>6?'…':'')+om,true);
+    else msg2(base+(SLOTS.length?' Todos los Truck Owner tienen nombre.':'')+om);
   }
   function loadFile2(f){
     var rd=new FileReader();
@@ -332,7 +348,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     var byM={}; SLOTS.forEach(function(g){ (byM[g.m]=byM[g.m]||[]).push(g); });
     var rk={};
     Object.keys(byM).forEach(function(m){ byM[m].slice().sort(function(a,b){return b.rate-a.rate||(a.t<b.t?-1:1)}).forEach(function(g,i){ rk[m+'|'+g.t]=i+1; }); });
-    return SLOTS.map(function(g){ var rc=rec(monthLabel(g.m),g.t,g.days,g.miles,g.rate,g.owner,g.name,g.disp,g.trailer,ALL3[g.t]||EMPTY,rk[g.m+'|'+g.t]); rc.tt=g.tt; rc.mk=g.m; return {g:g,rec:rc}; });
+    var out=SLOTS.map(function(g){ var rc=rec(monthLabel(g.m),g.t,g.days,g.miles,g.rate,g.owner,g.name,g.disp,g.trailer,ALL3[g.t]||EMPTY,0); rc.tt=g.tt; rc.mk=g.m; return {g:g,rec:rc}; }).filter(function(x){ return !isExcl(x.rec); });
+    var bym={}; out.forEach(function(x){ (bym[x.g.m]=bym[x.g.m]||[]).push(x); });
+    Object.keys(bym).forEach(function(m){ bym[m].slice().sort(function(a,b){return b.g.rate-a.g.rate||(a.g.t<b.g.t?-1:1)}).forEach(function(x,i){ x.rec.esc=i+1; }); });
+    return out;
   }
   // un registro por camión (todos los meses juntos), con los meses como hijos
   function aggregate(){
@@ -406,11 +425,25 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     drawCharts(rows);
   }
   function fm(n){ return Math.round(n).toLocaleString(undefined,{maximumFractionDigits:0}); }
+  function stOf(s){ s=String(s||'').trim(); if(!s) return ''; var m=s.match(/,\s*([A-Za-z]{2})(?:\s|$|\d)/); if(m) return m[1].toUpperCase(); m=s.match(/\b([A-Z]{2})\s*\d{5}/); return m?m[1]:s; }
+  function dfmt(x){ var d=new Date(x*864e5), p=function(n){return (n<10?'0':'')+n}; return p(d.getUTCMonth()+1)+'-'+p(d.getUTCDate())+'-'+d.getUTCFullYear(); }
+  function loadsTable(t){
+    var L=(LOADS[t]||[]).slice();
+    var al=FILT[colIdx('mes')];
+    if(al) L=L.filter(function(x){ return al[monthLabel(monthKey(x.p))]||(x.d!=null&&al[monthLabel(monthKey(x.d))]); });
+    if(!L.length) return '<div class="ld"><p class="cn">Sin cargas en lo que muestra la tabla.</p></div>';
+    if(!L[0].hasFT) return '<div class="ld"><p class="cn">El archivo no trae las columnas From y To.</p></div>';
+    L.sort(function(a,b){return a.p-b.p||a.i-b.i});
+    var h='<div class="ld"><table><thead><tr><th>From</th><th>To</th><th>BRate</th></tr></thead><tbody>';
+    L.forEach(function(x){ h+='<tr><td>'+esc(stOf(x.from)||'-')+'</td><td>'+esc(stOf(x.to)||'-')+'</td><td>$'+fm(x.rate)+'</td></tr>'; });
+    return h+'</tbody></table></div>';
+  }
+  function lbl(i){ return '<span class="bl" title="'+esc(i.l)+(i.o?' · '+esc(i.o):'')+'"><b>'+esc(i.l)+'</b>'+(i.o?'<small>'+esc(i.o)+'</small>':'')+'</span>'; }
   function hbar(title,items,fmt,note){
     var mx=Math.max.apply(null,items.map(function(i){return i.v}).concat([1e-9]));
     var h='<div class="ch"><h3>'+title+'</h3>'+(note?'<p class="cn">'+note+'</p>':'');
     if(!items.length) h+='<p class="cn">Sin datos.</p>';
-    items.forEach(function(i){ h+='<div class="br2'+(i.t?' clk'+(i.l===SELT?' open':''):'')+'"'+(i.t?' data-t="'+esc(i.l).replace(/"/g,'&quot;')+'"':'')+'><span class="bl" title="'+esc(i.l)+'">'+esc(i.l)+'</span><span class="bt"><span class="bf'+(i.c?' '+i.c:'')+'" style="width:'+Math.max(1.5,i.v/mx*100)+'%"></span></span><span class="bv">'+fmt(i.v)+'</span></div>'; });
+    items.forEach(function(i){ h+='<div class="br2'+(i.t?' clk'+(i.l===SELT?' open':''):'')+'"'+(i.t?' data-x="1" data-t="'+esc(i.l).replace(/"/g,'&quot;')+'"':'')+'>'+(i.t?lbl(i).replace('<b>','<b>'+(TOPX[i.l]?'▾ ':'▸ ')):lbl(i))+'<span class="bt"><span class="bf'+(i.c?' '+i.c:'')+'" style="width:'+Math.max(1.5,i.v/mx*100)+'%"></span></span><span class="bv">'+fmt(i.v)+'</span></div>'; if(i.t&&TOPX[i.l]) h+=loadsTable(i.l); });
     return h+'</div>';
   }
   var SELT=null, THR=1000, MIND=10;
@@ -452,7 +485,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     if(!items.length) return h+'<p class="cn">Ningún camión.</p></div>';
     h+='<div class="lst">';
     items.forEach(function(i){
-      h+='<div class="br2 clk'+(i.l===SELT?' open':'')+'" data-t="'+esc(i.l).replace(/"/g,'&quot;')+'"><span class="bl" title="'+esc(i.l)+'">'+esc(i.l)+'</span><span class="bt"><span class="bf '+cls2+'" style="width:'+Math.max(1.5,i.v/mx*100)+'%"></span></span><span class="bv">'+fmt(i.v)+'</span></div>';
+      h+='<div class="br2 clk'+(i.l===SELT?' open':'')+'" data-t="'+esc(i.l).replace(/"/g,'&quot;')+'">'+lbl(i)+'<span class="bt"><span class="bf '+cls2+'" style="width:'+Math.max(1.5,i.v/mx*100)+'%"></span></span><span class="bv">'+fmt(i.v)+'</span></div>';
     });
     return h+'</div></div>';
   }
@@ -476,8 +509,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   }
   function detalle(rows){
     var r=null; rows.forEach(function(x){ if(x.truck===SELT) r=x; });
-    var opts=rows.map(function(x){return '<option value="'+esc(x.truck).replace(/"/g,'&quot;')+'"'+(x.truck===SELT?' selected':'')+'>'+esc(x.truck)+'</option>'}).join('');
-    var h='<div class="ch wide" id="detTruck"><h3>Detalle por camión</h3><p class="cn"><label>Referencia RatePerDay: $<input id="thrIn" type="number" min="0" step="50" value="'+THR+'"></label> &nbsp; <select id="selT"><option value="">Elige un camión…</option>'+opts+'</select> o haz clic en un camión de las listas.</p>';
+    if(r&&OWNSEL&&r.name!==OWNSEL) OWNSEL='';
+    var owns={}; rows.forEach(function(x){ if(x.name) owns[x.name]=1; });
+    var ownOpts=Object.keys(owns).sort(function(a,b){return a.localeCompare(b)}).map(function(n){ return '<option value="'+esc(n).replace(/"/g,'&quot;')+'"'+(n===OWNSEL?' selected':'')+'>'+esc(n)+'</option>'; }).join('');
+    var rowsF=OWNSEL?rows.filter(function(x){return x.name===OWNSEL}):rows;
+    var opts=rowsF.map(function(x){return '<option value="'+esc(x.truck).replace(/"/g,'&quot;')+'"'+(x.truck===SELT?' selected':'')+'>'+esc(x.truck)+'</option>'}).join('');
+    var h='<div class="ch wide" id="detTruck"><h3>Detalle por camión</h3><p class="cn"><label>Referencia RatePerDay: $<input id="thrIn" type="number" min="0" step="50" value="'+THR+'"></label> &nbsp; <label>Owner Name: <select id="selO"><option value="">Todos</option>'+ownOpts+'</select></label> &nbsp; <select id="selT"><option value="">Elige un camión…</option>'+opts+'</select> o haz clic en un camión de las listas.</p>';
     if(!r){ return h+(SELT?'<p class="cn">Ese camión no está en lo que muestra la tabla ahora.</p>':'')+'</div>'; }
     h+='<div class="dt"><div><span>Camión</span><b>'+esc(r.truck)+'</b></div><div><span>Días en carga</span><b>'+r.days+'</b></div><div><span>Rate</span><b>$'+fm(r.rate)+'</b></div><div><span>RatePerDay</span><b>$'+fm(r.rpd||0)+'</b></div><div><span>RPM</span><b>'+(r.rpm==null?'-':r.rpm.toFixed(2))+'</b></div><div><span>Trailer Type</span><b>'+esc(r.trailer||'-')+'</b></div></div>';
     var eur=function(v){return '$'+fm(v)};
@@ -489,9 +526,10 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   function drawCharts(rows){
     var el=$('charts'); if(!el) return;
     if(!el._h){ el._h=1;
-      el.addEventListener('click',function(e){ var r=e.target.closest&&e.target.closest('.clk'); if(!r) return; SELT=r.getAttribute('data-t'); drawTable(); });
+      el.addEventListener('click',function(e){ var r=e.target.closest&&e.target.closest('.clk'); if(!r) return; SELT=r.getAttribute('data-t'); if(r.getAttribute('data-x')){ if(TOPX[SELT]) delete TOPX[SELT]; else TOPX[SELT]=1; } drawTable(); });
       el.addEventListener('change',function(e){
         if(e.target&&e.target.id==='selT'){ SELT=e.target.value||null; drawTable(); }
+        if(e.target&&e.target.id==='selO'){ OWNSEL=e.target.value||''; var rr=visibleRows().filter(function(x){return !OWNSEL||x.name===OWNSEL}); if(OWNSEL&&!rr.some(function(x){return x.truck===SELT})) SELT=rr.length?rr[0].truck:null; drawTable(); }
         if(e.target&&e.target.id==='minD'){ var m=parseInt(e.target.value,10); if(m>=1){ MIND=m; drawTable(); } }
         if(e.target&&e.target.id==='thrIn'){ var v=parseFloat(e.target.value); if(v>0){ THR=v; drawTable(); } }
       });
@@ -504,9 +542,9 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
     var c1=ms.map(function(l){return {l:l,v:byM[l].rate}});
     var c2=ms.map(function(l){var b=byM[l]; var v=b.miles>0?b.rate/b.miles:0; return {l:l,v:v,c:v<2?'bad':''}});
     var c3=ms.map(function(l){return {l:l,v:byM[l].g10}});
-    var top=rows.slice().sort(function(a,b){return b.rate-a.rate}).slice(0,10).map(function(r){return {l:r.truck,v:r.rate,t:1}});
-    var lowRpm=rows.filter(function(r){ return r.rpm!=null && Math.round(r.rpm*100)/100<2; }).sort(function(a,b){return a.rpm-b.rpm}).map(function(r){return {l:r.truck,v:r.rpm}});
-    var lowRpd=rows.filter(function(r){ return r.rpd!=null && r.rpd<THR; }).sort(function(a,b){return a.rpd-b.rpd}).map(function(r){return {l:r.truck,v:r.rpd}});
+    var top=rows.slice().sort(function(a,b){return b.rate-a.rate}).slice(0,10).map(function(r){return {l:r.truck,v:r.rate,t:1,o:r.name}});
+    var lowRpm=rows.filter(function(r){ return r.rpm!=null && Math.round(r.rpm*100)/100<2; }).sort(function(a,b){return a.rpm-b.rpm}).map(function(r){return {l:r.truck,v:r.rpm,o:r.name}});
+    var lowRpd=rows.filter(function(r){ return r.rpd!=null && r.rpd<THR; }).sort(function(a,b){return a.rpd-b.rpd}).map(function(r){return {l:r.truck,v:r.rpd,o:r.name}});
     var T=totalsOf(rows);
     var kp='<div class="kp"><div><b>'+rows.length+'</b><span>camiones</span></div><div><b>'+(T.rpm!=null?T.rpm.toFixed(2):'-')+'</b><span>RPM</span></div></div>';
     var eur=function(v){return '$'+fm(v)};
