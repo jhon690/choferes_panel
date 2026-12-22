@@ -138,7 +138,7 @@
 <div id="msg"></div>
 
 <div id="res" class="card hide">
-  <button id="btnCopy">Exportar Excel</button> <span id="sortInfo" class="srt"></span>
+  <button id="btnCopy">Exportar Excel</button> <button id="btnClear" title="Quita todos los filtros y deja la tabla por defecto">Quitar filtros</button> <span id="sortInfo" class="srt"></span>
   <div class="scroll"><table id="tSum"></table></div>
 </div>
 
@@ -662,6 +662,11 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
   ['dragleave','drop'].forEach(function(ev){drop2.addEventListener(ev,function(e){e.preventDefault();drop2.classList.remove('over')})});
   drop2.addEventListener('drop',function(e){ var f=e.dataTransfer.files[0]; if(f) loadFile2(f); });
   $('btnCopy').addEventListener('click',exportar);
+  $('btnClear').addEventListener('click',function(){
+    FILT={}; EXP={}; TOPX={}; OWNSEL=''; SELT=null; THR=1000; MIND=10;
+    SORT={key:DEF_SORT.key,dir:DEF_SORT.dir};
+    closePop(); drawTable();
+  });
   $('sortInfo').addEventListener('click',function(e){ if(e.target&&e.target.id==='sortReset'){ SORT={key:DEF_SORT.key,dir:DEF_SORT.dir}; drawTable(); } });
   $('tSum').addEventListener('click',function(e){
     var sb=e.target.closest&&e.target.closest('.sb');
